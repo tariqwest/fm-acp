@@ -30,6 +30,7 @@ export const StoredSessionSchema = z.object({
   greedy: z.boolean().nullable().optional(),
   bridgeEnabled: z.boolean().nullable().optional(),
   cwd: z.string().optional(),
+  additionalDirectories: z.array(z.string()).optional(),
   transcriptPath: z.string().nullable().optional(),
   history: z.array(HistoryMessageSchema).default([]),
   seenKeys: z.array(z.string()).default([]),
@@ -53,6 +54,7 @@ export type Session = {
   greedy: boolean | null;
   bridgeEnabled: boolean | null;
   cwd: string;
+  additionalDirectories: string[];
   transcriptPath: string | null;
   history: HistoryMessage[];
   seenKeys: Set<string>;
