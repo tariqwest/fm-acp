@@ -2,6 +2,8 @@
 
 An [Agent Client Protocol (ACP)](https://agentclientprotocol.com) stdio adapter for Apple Foundation Models on macOS. It bridges ACP hosts (Zed, VS Code ACP clients, Devin Desktop, …) to on-device **system** and **PCC** models.
 
+> **Positioning:** fm-acp is an **LLM ACP adapter** (chat + config over Foundation Models), **not a coding agent**. It does not run tools, MCP servers, or client `fs`/`terminal` loops. For agentic coding, use [`oz-acp`](https://github.com/tariqwest/oz-acp) / [`agy-acp`](https://github.com/tariqwest/agy-acp) (or similar) alongside this adapter.
+
 **PCC + Terminal-hosted `fm serve` are implemented in [`fm-access-pcc`](https://github.com/tariqwest/fm-access-pcc).** This package is the ACP edge: it depends on that library for serve bootstrap, availability, and chat completions, then falls back to:
 
 1. **`fm-access-pcc`** — Terminal-hosted `fm serve --socket` (system + PCC) and optional Lab bridge
@@ -200,6 +202,25 @@ bun run release -- --skip-tests
 - On-device model is small (~3B); not a full coding agent replacement.
 - PCC from GUI-launched hosts needs Terminal-hosted `fm serve --socket` via **fm-access-pcc** (recommended). **Homebrew `afm` 0.1.0 is on-device only** (no `bridge`/`available`). Foundation Lab is signed with `com.apple.developer.private-cloud-compute` and historically hosted Agent Bridge (`connection.json` + bearer loopback); upstream removed that surface from Lab `main` on 2026-07-01 — see `.agents/research/afm-lab-pcc-findings.md`. Spawning `fm respond` from a Node helper under Terminal still fails PCC. A PTY does **not** satisfy Apple's ancestry check.
 - Keep logs on stderr only — stdout is ACP JSON-RPC.
+
+
+## Host capabilities (what ACP hosts get)
+
+Supported well:
+
+- Session lifecycle: `new` / `prompt` / `cancel` / `load` / `resume` / `list` / `delete` / `close`
+- Config: model (`system`|`pcc`), backend, instructions, use case, guardrails, greedy, bridge
+- Prompt **text**, **embedded context** (`resource` / `resource_link`, including small local `file://` inlines), and **images** on the **system** `fm` path (`file://`, paths, base64 → temp file)
+- Streamed `user_message_chunk` + `agent_message_chunk`; session title via `session_info_update`
+- Lazy model availability refresh + `config_option_update` when runnable flags change
+- Weak workspace hint from `cwd` + `additionalDirectories` (paths only, not a repo dump)
+
+Not supported (by design / stack limits):
+
+- Tool calls, permissions, client FS/terminal driving, plans/modes
+- Host MCP server execution (`mcpServers` ignored)
+- PCC image turns (images dropped with a warning; use `system`)
+- Audio prompt blocks
 
 ## Related projects
 

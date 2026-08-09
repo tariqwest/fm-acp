@@ -23,7 +23,7 @@ bun run typecheck
 - `src/backends/resolve.ts` — routing: **fm-access-pcc → afm/fm → helper**
 - `src/serve-bootstrap.ts` / `src/cua-driver.ts` / `src/backends/fm-serve.ts` / `src/backends/lab-bridge.ts` — **legacy local copies** kept for unit tests and helper experiments; runtime PCC uses the library
 - `src/session-id.ts` / `src/private-fs.ts` / `src/session-store.ts` — UUID IDs, 0700/0600 state
-- `src/map.ts` — transcript/history → ACP updates
+- `src/map.ts` — prompt flatten (text/resources/images), transcript/history → ACP updates, stop reasons
 - `src/config-options.ts` — model/backend/instructions/…
 
 ## Rules
