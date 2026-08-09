@@ -63,18 +63,23 @@ describe("FmAcpAgent contract", () => {
     return { agent, store };
   }
 
-  it("initialize advertises close/list/delete/resume and no images", async () => {
+  it("initialize advertises close/list/delete/resume and embedded context", async () => {
     const { agent } = await makeAgent();
-    const init = await agent.initialize({ protocolVersion: 1 } as never);
+    const init = await agent.initialize({
+      protocolVersion: 1,
+      clientCapabilities: { fs: { readTextFile: true }, terminal: false },
+    } as never);
     assert.equal(init.agentInfo?.name, "fm");
     const caps = init.agentCapabilities as {
       loadSession?: boolean;
-      promptCapabilities?: { image?: boolean; text?: boolean };
+      promptCapabilities?: { image?: boolean; text?: boolean; embeddedContext?: boolean };
       sessionCapabilities?: { close?: object; list?: object; delete?: object; resume?: object };
     };
     assert.equal(caps.loadSession, true);
     assert.equal(caps.promptCapabilities?.text, true);
-    assert.equal(caps.promptCapabilities?.image, false);
+    assert.equal(caps.promptCapabilities?.embeddedContext, true);
+    // mock backends include fmBin → image capability true (system path)
+    assert.equal(caps.promptCapabilities?.image, true);
     assert.ok(caps.sessionCapabilities?.close);
     assert.ok(caps.sessionCapabilities?.list);
     assert.ok(caps.sessionCapabilities?.delete);
@@ -83,7 +88,10 @@ describe("FmAcpAgent contract", () => {
 
   it("new → prompt → load replay → close → reject unknown prompt", async () => {
     const { agent } = await makeAgent();
-    const created = await agent.newSession({ cwd: tmp! } as never);
+    const created = await agent.newSession({
+      cwd: tmp!,
+      additionalDirectories: ["/extra"],
+    } as never);
     const sessionId = (created as { sessionId: string }).sessionId;
     assert.match(sessionId, /^[0-9a-f-]{36}$/i);
 
@@ -101,6 +109,10 @@ describe("FmAcpAgent contract", () => {
     );
     assert.equal(promptRes.stopReason, "end_turn");
     assert.ok(updates.length >= 1);
+    const kinds = updates.map((u) => (u as { update?: { sessionUpdate?: string } }).update?.sessionUpdate);
+    assert.ok(kinds.includes("user_message_chunk"));
+    assert.ok(kinds.includes("agent_message_chunk"));
+    assert.ok(kinds.includes("session_info_update"));
 
     const loadUpdates: unknown[] = [];
     await agent.loadSession({ sessionId, cwd: tmp! } as never, {
@@ -196,6 +208,7 @@ describe("FmAcpAgent contract", () => {
       greedy: false,
       bridgeEnabled: true,
       cwd: tmp!,
+      additionalDirectories: [],
       transcriptPath: tp,
       history: [],
       seenKeys: new Set(),

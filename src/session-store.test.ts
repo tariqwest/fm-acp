@@ -16,6 +16,7 @@ function sampleSession(cwd: string): Session {
     greedy: false,
     bridgeEnabled: true,
     cwd,
+    additionalDirectories: [],
     transcriptPath: null,
     history: [{ role: "user", text: "hello" }],
     seenKeys: new Set(),
