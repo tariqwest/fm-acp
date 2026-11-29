@@ -12,8 +12,8 @@ importers:
         specifier: 1.3.0
         version: 1.3.0(zod@4.0.14)
       fm-access-pcc:
-        specifier: https://github.com/tariqwest/fm-access-PCC/releases/download/v0.2.0/fm-access-pcc-0.2.0.tgz
-        version: https://github.com/tariqwest/fm-access-PCC/releases/download/v0.2.0/fm-access-pcc-0.2.0.tgz
+        specifier: https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz
+        version: https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz
       tsx:
         specifier: 4.20.5
         version: 4.20.5
@@ -199,9 +199,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  fm-access-pcc@https://github.com/tariqwest/fm-access-PCC/releases/download/v0.2.0/fm-access-pcc-0.2.0.tgz:
-    resolution: {integrity: sha512-j6IYqZGe2n9UrvwWHxCnhhSby6mLeL0j2OjlhlX9wxk/1VG22IduPPJ9txvrcnlYCa/bRDjiHytdaNbehEzSkQ==, tarball: https://github.com/tariqwest/fm-access-PCC/releases/download/v0.2.0/fm-access-pcc-0.2.0.tgz}
-    version: 0.2.0
+  fm-access-pcc@https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz:
+    resolution: {integrity: sha512-jsgdZDvsyR2SfHvg0+poZDFTzhem9YYZ2nS5RYjvjJt+/XeBIuHBIc05eJ5PqWIF/tOCCIt0NvGTg9kkPQNI4w==, tarball: https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz}
+    version: 2.0.0
     engines: {bun: '>=1.0.0'}
     os: [darwin]
 
@@ -212,16 +212,6 @@ packages:
 
   get-tsconfig@4.14.0:
     resolution: {integrity: sha512-yTb+8DXzDREzgvYmh6s9vHsSVCHeC0G3PI5bEXNBHtmshPnO+S5O7qgLEOn0I5QvMy6kpZN8K1NKGyilLb93wA==}
-
-  hono@4.13.1:
-    resolution: {integrity: sha512-kdJoFVv2xmayw6cY09H7AbMJMt8Jn5jdlEdXsP7AGBdF2DIptVlKlOLKXP41yPip4/a3yQPv9gVcJYI8YY04dw==}
-    engines: {node: '>=16.9.0'}
-
-  node-addon-api@7.1.1:
-    resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
-
-  node-pty@1.1.0:
-    resolution: {integrity: sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg==}
 
   resolve-pkg-maps@1.0.0:
     resolution: {integrity: sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw==}
@@ -366,13 +356,10 @@ snapshots:
       '@esbuild/win32-ia32': 0.25.12
       '@esbuild/win32-x64': 0.25.12
 
-  fm-access-pcc@https://github.com/tariqwest/fm-access-PCC/releases/download/v0.2.0/fm-access-pcc-0.2.0.tgz:
+  fm-access-pcc@https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz:
     dependencies:
-      hono: 4.13.1
       uuid: 14.0.1
       zod: 4.4.3
-    optionalDependencies:
-      node-pty: 1.1.0
 
   fsevents@2.3.3:
     optional: true
@@ -380,16 +367,6 @@ snapshots:
   get-tsconfig@4.14.0:
     dependencies:
       resolve-pkg-maps: 1.0.0
-
-  hono@4.13.1: {}
-
-  node-addon-api@7.1.1:
-    optional: true
-
-  node-pty@1.1.0:
-    dependencies:
-      node-addon-api: 7.1.1
-    optional: true
 
   resolve-pkg-maps@1.0.0: {}
 

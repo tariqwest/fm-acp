@@ -6,13 +6,13 @@ An [Agent Client Protocol (ACP)](https://agentclientprotocol.com) stdio adapter 
 
 **PCC + Terminal-hosted `fm serve` are implemented in [`fm-access-pcc`](https://github.com/tariqwest/fm-access-pcc).** This package is the ACP edge: it depends on that library for serve bootstrap, availability, and chat completions, then falls back to:
 
-1. **`fm-access-pcc`** — Terminal-hosted `fm serve --socket` (system + PCC) and optional Lab bridge
+1. **`fm-access-pcc`** — Terminal-hosted `fm serve --socket` (system + PCC)
 2. **`afm`** ([Foundation-Models-Framework-CLI](https://github.com/rudrankriyam/Foundation-Models-Framework-CLI)) — on-device CLI fallback
 3. **System `/usr/bin/fm respond`** — direct spawn fallback (system only; not PCC)
 4. **`fm-acp-terminal-helper`** — legacy; **not a reliable PCC path**
 
 ```
-Terminal.app (via fm-access-pcc / cua-driver):
+Terminal.app (via fm-access-pcc):
   fm serve --socket ~/.config/fm-acp/fm.sock
 
 ACP host  <--stdio NDJSON-->  fm-acp  --fm-access-pcc-->  fm serve (UDS)
@@ -27,7 +27,7 @@ ACP host  <--stdio NDJSON-->  fm-acp  --fm-access-pcc-->  fm serve (UDS)
 - **Bun** ≥ 1.1 (preferred dev/runtime) and/or **Node.js** ≥ 20 (npm/npx + `FM_ACP_RUNTIME=node`)
 - **Either** system `fm` at `/usr/bin/fm` **or** `afm` on `PATH`
 - **`fm-access-pcc`** (dependency) — owns PCC transport + serve bootstrap
-- **`cua-driver`** (happy path for PCC auto-start; pulled/ensured via `fm-access-pcc` and optional local postinstall); or:
+- **`cua-driver`** (optional legacy helper dependency; this package may ensure it during postinstall); or:
 
 ```bash
 curl -fsSL https://cua.ai/driver/install.sh | bash
@@ -45,9 +45,7 @@ brew install afm
 PCC is available to **external clients** when `fm serve` itself runs under Terminal.app. **fm-acp does this by default through [`fm-access-pcc`](https://github.com/tariqwest/fm-access-pcc)**:
 
 1. Map `FM_ACP_*` → `FM_ACCESS_PCC_*` (defaults keep sockets under `~/.config/fm-acp`)
-2. Library ensures **`cua-driver`**, writes the serve launcher, and launches Terminal
-3. **`cua-driver call launch_app`** Terminal + `additional_arguments` (validated PCC path)
-4. Fallback: **`open -a Terminal`** that launcher
+2. Library writes the serve launcher and launches Terminal via AppleScript, with `open -a Terminal` as a fallback
 
 ```json
 {
@@ -74,7 +72,7 @@ fm serve --socket ~/.config/fm-acp/fm.sock
 
 Validated: non-Terminal `fm serve` serves **system** only; Terminal-hosted `fm serve` serves **system + pcc**. `osascript do script` is **not** reliable. Helper `fm respond` under Terminal still fails PCC for the child.
 
-> Note: There is no npm package that ships the `cua-driver` CLI. `@trycua/cua-driver` is an SDK only. **fm-access-pcc** (and this package’s optional postinstall) depend on the **system CLI/app** from [Cua’s installer](https://cua.ai/driver/install.sh).
+> Note: `fm-access-pcc` v2 does not require `cua-driver`; this package retains its optional legacy postinstall check.
 
 ## Run
 
@@ -111,7 +109,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 }
 ```
 
-Auto-serve + cua-driver ensure run by default (no env required).
+Auto-serve runs by default (no env required).
 
 ## Legacy Terminal helper
 
@@ -119,7 +117,7 @@ The old `fm-acp-terminal-helper` path (spawn `fm respond` under Terminal) is **n
 
 When fm-acp handles a PCC turn it tries, in order:
 
-1. **`fm-access-pcc`** — Terminal-hosted `fm serve` + optional Lab bridge (preferred)
+1. **`fm-access-pcc`** — Terminal-hosted `fm serve` (preferred)
 2. **helper** (legacy best-effort; usually fails PCC)
 
 Direct `fm respond --model pcc` is **not** used as a success path.
@@ -134,7 +132,9 @@ Direct `fm respond --model pcc` is **not** used as a success path.
 | `use_case` | `general` \| `content-tagging` |
 | `guardrails` | `default` \| `permissive-content-transformations` |
 | `greedy` | boolean (system `fm`) |
-| `bridge` | Prefer Foundation Lab Agent Bridge / `afm bridge` for PCC |
+| `bridge` | Legacy compatibility setting; fm-access-pcc v2 does not use a Lab bridge |
+
+Non-default `use_case`, `guardrails`, and `greedy`, as well as images, are not supported by the serve transport. System turns use existing CLI fallbacks; PCC turns report the unsupported options if no independent helper succeeds. Default settings and the local transcript path do not block serve; serve uses ACP-side conversation history.
 
 ## Environment
 
@@ -231,7 +231,7 @@ Not supported (by design / stack limits):
 | [Agent Client Protocol](https://agentclientprotocol.com) | Parent protocol: stdio JSON-RPC that `fm-acp` implements as an agent server |
 | Apple **Foundation Models** (`/usr/bin/fm`, Apple Intelligence / PCC) | Parent on-device + Private Cloud Compute platform this adapter targets |
 | [`afm`](https://github.com/rudrankriyam/Foundation-Models-Framework-CLI) ([`rudrankriyam/tap`](https://github.com/rudrankriyam/homebrew-tap)) | Parent/upstream CLI fallback for Framework access (`session`, on-device) |
-| [Cua Driver](https://cua.ai/driver/install.sh) | Runtime dependency for Terminal-hosted `fm serve` auto-start (PCC happy path) |
+| [Cua Driver](https://cua.ai/driver/install.sh) | Optional legacy helper dependency |
 
 ### Sibling ACP adapters (same family)
 
@@ -247,7 +247,7 @@ Same “ACP host ↔ stdio adapter ↔ backend CLI/API” shape as `fm-acp`:
 
 | Project | Role |
 |---|---|
-| [`fm-access-pcc`](https://github.com/tariqwest/fm-access-pcc) | **Parent implementation** for PCC + Terminal-hosted `fm serve`, Lab bridge probe, and cua-driver bootstrap. fm-acp depends on this package. |
+| [`fm-access-pcc`](https://github.com/tariqwest/fm-access-pcc) | **Parent implementation** for PCC + Terminal-hosted `fm serve` bootstrap. fm-acp depends on this package. |
 
 ### Sibling / child Foundation Models stack
 

@@ -2,12 +2,11 @@ import {
   defaultFmServeSocket,
   ensureFmServe,
   fmServeHealth,
-  transportChatCompletion,
   transportGetAvailableModels,
   transportRespond,
   type ServeBootstrapResult,
 } from "fm-access-pcc";
-import { applyFmAccessPccEnvBridge, withLabBridgeEnv } from "../env-bridge.ts";
+import { applyFmAccessPccEnvBridge } from "../env-bridge.ts";
 import {
   FmAcpError,
   type ModelAvailability,
@@ -16,14 +15,6 @@ import {
 } from "../types.ts";
 
 export type { ServeBootstrapResult };
-
-function mapBackend(
-  backend: "fm-serve" | "fm" | "lab-bridge" | undefined,
-): PromptTurnResult["backend"] {
-  if (backend === "lab-bridge") return "afm-bridge";
-  if (backend === "fm") return "fm";
-  return "fm-serve";
-}
 
 export function resolveFmAccessServeSocket(env: NodeJS.ProcessEnv = process.env): string {
   applyFmAccessPccEnvBridge(env);
@@ -82,7 +73,6 @@ export async function fmAccessAvailable(signal?: AbortSignal): Promise<{
       reason: m.reason ?? null,
     }));
     const src = models.find((m) => m.source)?.source;
-    if (src === "lab-bridge") return { models: mapped, source: "lab-bridge" };
     if (src === "fm-serve" || mapped.some((m) => m.available && m.id === "pcc")) {
       return { models: mapped, source: "fm-serve" };
     }
@@ -117,82 +107,47 @@ function historyForAccess(req: PromptTurnRequest): Array<{
   return out;
 }
 
-/**
- * PCC + serve path owned by fm-access-pcc (Terminal-hosted fm serve, optional Lab bridge).
- */
+/** CLI-only options cannot be applied by the serve-only library. */
+export function unsupportedServeOptions(req: PromptTurnRequest): string[] {
+  const options: string[] = [];
+  if (req.useCase && req.useCase !== "general") options.push("use_case");
+  if (req.guardrails && req.guardrails !== "default") options.push("guardrails");
+  if (req.greedy) options.push("greedy");
+  if (req.images?.length) options.push("images");
+  return options;
+}
+
+/** PCC + serve path owned by fm-access-pcc. */
 export async function fmAccessPromptTurn(
   req: PromptTurnRequest,
-  opts: { bridgeEnabled?: boolean | null } = {},
+  _opts: { bridgeEnabled?: boolean | null } = {},
 ): Promise<PromptTurnResult> {
   applyFmAccessPccEnvBridge();
-  const restore = withLabBridgeEnv(opts.bridgeEnabled);
-
+  const unsupported = unsupportedServeOptions(req);
+  if (unsupported.length) {
+    throw new FmAcpError(`fm-access-pcc serve does not support: ${unsupported.join(", ")}`);
+  }
   try {
-    const images =
-      req.images?.map((img) => ({
-        path: img.path,
-        label: img.label,
-      })) ?? undefined;
-
-    const hasCliOnly =
-      Boolean(req.transcriptPath) ||
-      Boolean(req.useCase) ||
-      Boolean(req.guardrails) ||
-      Boolean(images?.length);
-
-    if (!hasCliOnly) {
-      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];
-      if (req.instructions) {
-        messages.push({ role: "system", content: req.instructions });
-      }
-      messages.push(...historyForAccess(req));
-      messages.push({ role: "user", content: req.prompt || "Describe the image(s)." });
-
-      let assembled = "";
-      const result = await transportChatCompletion({
-        model: req.modelId,
-        messages,
-        stream: Boolean(req.onText),
-        signal: req.signal,
-        onText: req.onText
-          ? async (chunk) => {
-              if (!chunk) return;
-              assembled += chunk;
-              await req.onText?.(chunk);
-            }
-          : undefined,
-      });
-      const text = result.text || assembled;
-      if (!text) throw new FmAcpError("fm-access-pcc returned empty response");
-      if (!assembled && text) await req.onText?.(text);
-      return { text, backend: mapBackend(result.backend) };
-    }
-
-    const result = await transportRespond(req.prompt || "Describe the image(s).", {
+    const options = {
       model: req.modelId,
       instructions: req.instructions ?? undefined,
-      greedy: req.greedy ?? undefined,
-      useCase: req.useCase ?? undefined,
-      guardrails: req.guardrails ?? undefined,
-      transcript: req.transcriptPath ?? undefined,
-      saveTranscript: req.transcriptPath ?? undefined,
-      images,
       history: historyForAccess(req),
-      stream: false,
       signal: req.signal,
-    });
-
-    if (!result.text) throw new FmAcpError("fm-access-pcc returned empty response");
-    await req.onText?.(result.text);
-    return {
-      text: result.text,
-      backend: mapBackend(result.backend),
-      transcriptPath: req.transcriptPath ?? null,
     };
+    let text = "";
+    if (req.onText) {
+      for await (const chunk of transportRespond(req.prompt, { ...options, stream: true })) {
+        if (!chunk.text) continue;
+        text += chunk.text;
+        await req.onText(chunk.text);
+      }
+    } else {
+      text = (await transportRespond(req.prompt, options)).text;
+    }
+    if (!text) throw new FmAcpError("fm-access-pcc returned empty response");
+    return { text, backend: "fm-serve" };
   } catch (err) {
     if (err instanceof FmAcpError) throw err;
     throw new FmAcpError((err as Error).message || String(err));
-  } finally {
-    restore();
   }
 }

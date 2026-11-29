@@ -6,6 +6,7 @@ import {
   fmAccessPromptTurn,
   probeFmAccessServeHealth,
   resolveFmAccessServeSocket,
+  unsupportedServeOptions,
 } from "./fm-access-pcc.ts";
 import { runHelperPromptTurn } from "./helper.ts";
 import { probeRunning as probeHelperRunning } from "../helper-bootstrap.ts";
@@ -208,12 +209,7 @@ export async function runPromptTurn(
   const errors: string[] = [];
   for (const backend of order) {
     if (backend === "access") {
-      const cliOnly =
-        Boolean(req.transcriptPath) ||
-        Boolean(req.useCase) ||
-        Boolean(req.guardrails) ||
-        Boolean(req.images?.length);
-      if (cliOnly) continue;
+      if (unsupportedServeOptions(req).length) continue;
       const guarded = withEmitGuard(req);
       try {
         return await tryAccess(guarded.req);
